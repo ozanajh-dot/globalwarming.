@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoQuest: Misi Selamatkan Bumi (IPA Kelas 9)</title>
+    <!-- Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (Judul) & Plus Jakarta Sans (Teks) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara interaktif tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti untuk animasi kemenangan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Pengaturan Font dan Variabel Tema */
+        :root {
+            --font-display: 'Fredoka', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: linear-gradient(135deg, #064e3b 0%, #022c22 50%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: var(--font-display);
+        }
+
+        /* Animasi Melayang untuk Bumi / Maskot */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Animasi Getar saat Jawaban Salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Animasi Pop saat Jawaban Benar */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.35s ease-out;
+        }
+
+        /* Animasi Detak Jantung Nyawa */
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .heart-active {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        /* Styling Tombol 3D ala Game Edukasi */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        /* Partikel Latar Belakang */
+        .bg-particle {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0.15;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex items-center justify-center p-3 sm:p-6 relative">
+
+    <!-- Dekorasi Partikel Latar Belakang -->
+    <div class="bg-particle w-64 h-64 bg-emerald-400 top-[-50px] left-[-50px] blur-3xl"></div>
+    <div class="bg-particle w-80 h-80 bg-teal-300 bottom-[-80px] right-[-50px] blur-3xl"></div>
+    <div class="bg-particle w-48 h-48 bg-amber-300 top-1/2 left-1/3 blur-3xl"></div>
+
+    <!-- Kontainer Utama Game -->
+    <main class="w-full max-w-3xl relative z-10">
+
+        <!-- Tombol Kontrol Suara Mengambang -->
+        <div class="flex justify-end mb-3">
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-full text-sm font-medium backdrop-blur-md border border-white/20 flex items-center gap-2 transition cursor-pointer">
+                <span id="soundIcon">🔊</span>
+                <span id="soundText" class="hidden sm:inline">Suara Aktif</span>
+            </button>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 1. LAYAR MULAI (START SCREEN)              -->
+        <!-- ========================================== -->
+        <section id="startScreen" class="glass-card rounded-3xl p-6 sm:p-10 shadow-2xl text-center transition-all duration-300">
+            <!-- Ilustrasi SVG Bumi Tersenyum -->
+            <div class="w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-5 animate-float">
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+                    <!-- Atmosfer -->
+                    <circle cx="60" cy="60" r="56" fill="#38bdf8" opacity="0.25"/>
+                    <!-- Lautan -->
+                    <circle cx="60" cy="60" r="48" fill="#0284c7"/>
+                    <!-- Benua -->
+                    <path d="M35 32 C45 25, 60 30, 58 42 C56 52, 42 50, 38 60 C34 70, 22 65, 25 50 C27 40, 30 35, 35 32 Z" fill="#10b981"/>
+                    <path d="M72 38 C85 35, 95 48, 90 62 C85 75, 70 72, 68 60 C66 48, 65 40, 72 38 Z" fill="#10b981"/>
+                    <path d="M45 78 C58 75, 72 82, 65 92 C55 98, 40 92, 45 78 Z" fill="#34d399"/>
+                    <!-- Mata & Senyum -->
+                    <circle cx="46" cy="54" r="4" fill="#0f172a"/>
+                    <circle cx="74" cy="54" r="4" fill="#0f172a"/>
+                    <circle cx="47.5" cy="52.5" r="1.5" fill="#ffffff"/>
+                    <circle cx="75.5" cy="52.5" r="1.5" fill="#ffffff"/>
+                    <path d="M52 64 Q60 72 68 64" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                    <!-- Daun di atas -->
+                    <path d="M60 12 Q72 2 78 14 Q66 20 60 12 Z" fill="#22c55e"/>
+                    <path d="M60 12 Q48 2 42 14 Q54 20 60 12 Z" fill="#4ade80"/>
+                </svg>
+            </div>
+
+            <span class="inline-block bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full mb-3 tracking-wide uppercase">
+                Materi IPA Kelas 9 • Pemanasan Global
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-bold text-slate-900 mb-3 tracking-tight">
+                EcoQuest: <span class="text-emerald-600">Misi Selamatkan Bumi</span>
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-8 leading-relaxed">
+                Uji pemahamanmu tentang efek rumah kaca, gas pencemar, dampak perubahan iklim, hingga solusi energi terbarukan melalui <strong>15 tantangan interaktif</strong>!
+            </p>
+
+            <!-- Info Singkat Mekanik Game -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto mb-8">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <div class="text-2xl mb-1">📚</div>
+                    <div class="font-bold text-slate-800 text-sm sm:text-base">15 Soal</div>
+                    <div class="text-xs text-slate-500">3 Tingkat Kesulitan</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <div class="text-2xl mb-1">❤️</div>
+                    <div class="font-bold text-slate-800 text-sm sm:text-base">3 Nyawa</div>
+                    <div class="text-xs text-slate-500">Jaga Ekosistem</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                    <div class="text-2xl mb-1">🏆</div>
+                    <div class="font-bold text-slate-800 text-sm sm:text-base">Skor & Gelar</div>
+                    <div class="text-xs text-slate-500">Pahlawan Bumi</div>
+                </div>
+            </div>
+
+            <!-- Pilihan Mode Urutan / Mulai -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                <button onclick="startGame('progressive')" class="btn-game w-full sm:w-auto bg-emerald-600 hover:bg-emerald-500 text-white font-display font-semibold text-lg px-8 py-4 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>🚀</span> Mulai Petualangan (Bertahap)
+                </button>
+                <button onclick="startGame('random')" class="btn-game w-full sm:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 font-display font-semibold text-lg px-6 py-4 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>🎲</span> Mode Acak
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. LAYAR PERMAINAN (GAMEPLAY SCREEN)       -->
+        <!-- ========================================== -->
+        <section id="gameScreen" class="hidden glass-card rounded-3xl p-5 sm:p-8 shadow-2xl transition-all duration-300">
+            
+            <!-- Header Status: Nyawa, Level Kesulitan, Skor -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
+                <!-- Indikator Nyawa -->
+                <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-3.5 py-1.5 rounded-2xl" title="Sisa Nyawa">
+                    <span class="text-xs font-bold text-rose-700 mr-1 hidden sm:inline">NYAWA:</span>
+                    <div id="livesContainer" class="flex gap-1 text-lg sm:text-xl">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+
+                <!-- Badge Level Kesulitan -->
+                <div id="difficultyBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide uppercase shadow-sm">
+                    Level 1: Mudah
+                </div>
+
+                <!-- Indikator Skor & Streak -->
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-2xl">
+                    <span class="text-lg">⭐</span>
+                    <div>
+                        <span class="text-xs font-bold text-amber-800 block leading-none">SKOR</span>
+                        <span id="scoreDisplay" class="font-display font-bold text-lg text-amber-600 leading-none">0</span>
+                    </div>
+                    <span id="streakBadge" class="hidden ml-1 bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full animate-bounce">
+                        🔥 2x
+                    </span>
+                </div>
+            </div>
+
+            <!-- Progress Bar Pertanyaan -->
+            <div class="mb-6">
+                <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5">
+                    <span>Pertanyaan <span id="currentQNum" class="text-emerald-700">1</span> dari 15</span>
+                    <span id="progressPercent">7%</span>
+                </div>
+                <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500 ease-out" style="width: 6.6%"></div>
+                </div>
+            </div>
+
+            <!-- Kartu Pertanyaan -->
+            <div id="questionCard" class="mb-6">
+                <div class="flex items-start gap-3 sm:gap-4 bg-slate-50 border border-slate-200/80 p-4 sm:p-6 rounded-2xl">
+                    <div id="questionIcon" class="text-3xl sm:text-4xl bg-white p-3 rounded-2xl shadow-sm border border-slate-100 shrink-0">
+                        🌍
+                    </div>
+                    <div>
+                        <span id="topicTag" class="text-xs font-semibold text-teal-700 bg-teal-100 px-2.5 py-0.5 rounded-md mb-2 inline-block">
+                            Konsep Dasar
+                        </span>
+                        <h2 id="questionText" class="text-base sm:text-xl font-bold text-slate-800 leading-snug">
+                            Memuat pertanyaan...
+                        </h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pilihan Jawaban (A, B, C, D) -->
+            <div id="optionsContainer" class="grid grid-cols-1 gap-3 mb-6">
+                <!-- Tombol opsi dirender dinamis oleh JavaScript -->
+            </div>
+
+            <!-- Kotak Feedback (Muncul setelah menjawab) -->
+            <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 mb-5 border-2 transition-all duration-300">
+                <div class="flex items-start gap-3">
+                    <div id="feedbackIcon" class="text-2xl sm:text-3xl shrink-0 mt-0.5">✅</div>
+                    <div class="flex-1">
+                        <h3 id="feedbackTitle" class="font-display font-bold text-lg mb-1">Hebat! Jawaban Benar!</h3>
+                        <p id="feedbackExplanation" class="text-sm leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Lanjut ke Pertanyaan Berikutnya -->
+            <div class="flex justify-end">
+                <button id="nextBtn" onclick="nextQuestion()" class="hidden btn-game w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-display font-semibold text-base sm:text-lg px-7 py-3.5 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span id="nextBtnText">Pertanyaan Berikutnya</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. LAYAR HASIL AKHIR (END / RESULT SCREEN) -->
+        <!-- ========================================== -->
+        <section id="resultScreen" class="hidden glass-card rounded-3xl p-6 sm:p-10 shadow-2xl text-center transition-all duration-300">
+            <!-- Badge Status Akhir -->
+            <div id="resultBadgeIcon" class="text-6xl sm:text-7xl mb-3 animate-float inline-block">
+                🏆
+            </div>
+            
+            <div id="resultStatusTag" class="inline-block px-4 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800">
+                Misi Selesai!
+            </div>
+
+            <h2 id="resultTitle" class="text-2xl sm:text-4xl font-bold text-slate-900 mb-2">
+                Pahlawan Pelindung Bumi!
+            </h2>
+            <p id="resultSubtitle" class="text-slate-600 text-sm sm:text-base max-w-lg mx-auto mb-6">
+                Luar biasa! Kamu menguasai materi pemanasan global dengan sangat baik dan berhasil menjaga suhu Bumi tetap stabil.
+            </p>
+
+            <!-- Ringkasan Statistik Pemain -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-7">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+                    <div class="text-xs font-bold text-amber-800 uppercase">Total Skor</div>
+                    <div id="finalScore" class="font-display text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                    <div class="text-xs font-bold text-emerald-800 uppercase">Jawaban Benar</div>
+                    <div id="finalCorrect" class="font-display text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0/15</div>
+                </div>
+                <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+                    <div class="text-xs font-bold text-sky-800 uppercase">Akurasi</div>
+                    <div id="finalAccuracy" class="font-display text-2xl sm:text-3xl font-bold text-sky-600 mt-1">0%</div>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+                    <div class="text-xs font-bold text-rose-800 uppercase">Sisa Nyawa</div>
+                    <div id="finalLives" class="font-display text-2xl sm:text-3xl font-bold text-rose-600 mt-1">3 ❤️</div>
+                </div>
+            </div>
+
+            <!-- Rangkuman Evaluasi Materi per Level -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-left mb-7">
+                <h3 class="font-display font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span>📊</span> Evaluasi Penguasaan Materi Kelas 9:
+                </h3>
+                <div class="space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Level Mudah (Konsep Dasar)</span>
+                        <span id="statEasy" class="font-bold text-slate-800">0 / 5</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Level Sedang (Dampak & Proses)</span>
+                        <span id="statMedium" class="font-bold text-slate-800">0 / 5</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-600 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Level Sulit (Analisis & Solusi Global)</span>
+                        <span id="statHard" class="font-bold text-slate-800">0 / 5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Akhir -->
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="restartGame()" class="btn-game bg-emerald-600 hover:bg-emerald-500 text-white font-display font-semibold text-lg px-8 py-4 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>🔄</span> Main Lagi
+                </button>
+                <button onclick="goToHome()" class="btn-game bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-semibold text-lg px-6 py-4 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>🏠</span> Menu Utama
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- LOGIKA JAVASCRIPT GAME EDUKASI             -->
+    <!-- ========================================== -->
+    <script>
+        /**
+         * BANK SOAL IPA KELAS 9: PEMANASAN GLOBAL (15 PERTANYAAN)
+         * Terbagi menjadi 3 tingkat kesulitan:
+         * - Mudah (Soal 1-5): 100 poin/soal
+         * - Sedang (Soal 6-10): 150 poin/soal
+         * - Sulit (Soal 11-15): 200 poin/soal
+         */
+        const questionsDatabase = [
+            // --- LEVEL MUDAH (1 - 5) ---
+            {
+                id: 1,
+                difficulty: 'Mudah',
+                topic: 'Definisi Pemanasan Global',
+                icon: '🌡️',
+                question: 'Apa yang dimaksud dengan pemanasan global (global warming)?',
+                options: [
+                    'Proses peningkatan suhu rata-rata atmosfer, laut, dan daratan Bumi secara menyeluruh',
+                    'Perubahan cuaca harian yang terjadi secara tiba-tiba di suatu kota',
+                    'Proses pendinginan suhu permukaan Bumi akibat berkurangnya sinar matahari',
+                    'Peristiwa naiknya pasang air laut setiap bulan purnama'
+                ],
+                correctIndex: 0,
+                explanation: 'Pemanasan global adalah meningkatnya suhu rata-rata atmosfer, laut, dan daratan Bumi secara jangka panjang akibat meningkatnya konsentrasi gas rumah kaca.'
+            },
+            {
+                id: 2,
+                difficulty: 'Mudah',
+                topic: 'Gas Rumah Kaca Utama',
+                icon: '🏭',
+                question: 'Gas rumah kaca yang paling banyak dihasilkan dari pembakaran bahan bakar fosil (seperti batu bara, minyak bumi, dan gas alam) adalah...',
+                options: [
+                    'Oksigen (O₂)',
+                    'Nitrogen (N₂)',
+                    'Karbon dioksida (CO₂)',
+                    'Helium (He)'
+                ],
+                correctIndex: 2,
+                explanation: 'Karbon dioksida (CO₂) merupakan penyumbang terbesar emisi gas rumah kaca antropogenik (buatan manusia), terutama dari pembakaran bahan bakar fosil untuk energi dan transportasi.'
+            },
+            {
+                id: 3,
+                difficulty: 'Mudah',
+                topic: 'Peran Hutan',
+                icon: '🌳',
+                question: 'Mengapa penebangan hutan secara liar (deforestasi) dapat memperparah pemanasan global?',
+                options: [
+                    'Karena pohon menghasilkan gas metana saat bernapas di siang hari',
+                    'Karena berkurangnya tumbuhan yang menyerap gas karbon dioksida (CO₂) untuk fotosintesis',
+                    'Karena tanah hutan yang gundul memantulkan cahaya bulan lebih kuat',
+                    'Karena akar pohon menahan panas di dalam inti Bumi'
+                ],
+                correctIndex: 1,
+                explanation: 'Tumbuhan hijau menyerap CO₂ dari atmosfer untuk proses fotosintesis. Jika hutan ditebang, penyerapan CO₂ berkurang drastis sehingga gas tersebut menumpuk di atmosfer.'
+            },
+            {
+                id: 4,
+                difficulty: 'Mudah',
+                topic: 'Dampak Fisik Bumi',
+                icon: '🧊',
+                question: 'Salah satu dampak langsung pemanasan global di wilayah kutub Bumi adalah...',
+                options: [
+                    'Bertambah luasnya daratan es di Antartika dan Greenland',
+                    'Mencairnya gletser dan lapisan es kutub yang menyebabkan kenaikan permukaan air laut',
+                    'Suhu air laut di kutub membeku hingga ke dasar samudra',
+                    'Munculnya gunung berapi baru di bawah lapisan es'
+                ],
+                correctIndex: 1,
+                explanation: 'Kenaikan suhu global mempercepat pencairan es di kutub dan gletser pegunungan, yang menambah volume air laut dan mengancam wilayah pesisir.'
+            },
+            {
+                id: 5,
+                difficulty: 'Mudah',
+                topic: 'Aksi Pencegahan Siswa',
+                icon: '🚲',
+                question: 'Tindakan sederhana yang dapat dilakukan siswa SMP untuk membantu mengurangi emisi karbon sehari-hari adalah...',
+                options: [
+                    'Menyalakan lampu dan AC kamar sepanjang hari agar ruangan tetap sejuk',
+                    'Membakar sampah plastik di halaman sekolah setiap sore',
+                    'Bersepeda atau berjalan kaki ke sekolah jika jaraknya dekat',
+                    'Menggunakan kantong plastik sekali pakai setiap berbelanja'
+                ],
+                correctIndex: 2,
+                explanation: 'Bersepeda atau berjalan kaki mengurangi penggunaan kendaraan bermotor berbahan bakar fosil, sehingga menekan emisi gas CO₂ ke udara.'
+            },
+
+            // --- LEVEL SEDANG (6 - 10) ---
+            {
+                id: 6,
+                difficulty: 'Sedang',
+                topic: 'Mekanisme Efek Rumah Kaca',
+                icon: '☀️',
+                question: 'Bagaimana mekanisme terjadinya efek rumah kaca di atmosfer Bumi?',
+                options: [
+                    'Atmosfer menghalangi seluruh sinar matahari masuk ke permukaan Bumi',
+                    'Radiasi panas inframerah yang dipantulkan Bumi terperangkap oleh gas rumah kaca di atmosfer',
+                    'Kaca-kaca gedung pencakar langit memantulkan panas matahari ke luar angkasa',
+                    'Lapisan ozon menyerap seluruh panas dari inti Bumi'
+                ],
+                correctIndex: 1,
+                explanation: 'Cahaya matahari menembus atmosfer dan menghangatkan Bumi. Sebagian panas dipantulkan kembali sebagai radiasi inframerah, namun gas rumah kaca menahan sebagian panas tersebut agar tidak lepas ke luar angkasa.'
+            },
+            {
+                id: 7,
+                difficulty: 'Sedang',
+                topic: 'Gas Metana (CH₄)',
+                icon: '🐄',
+                question: 'Selain karbon dioksida, gas metana (CH₄) memiliki daya perangkap panas jauh lebih kuat. Sumber utama emisi metana dari aktivitas manusia adalah...',
+                options: [
+                    'Penggunaan panel surya di atap rumah',
+                    'Sektor peternakan (pencernaan hewan ruminansia) dan pembusukan sampah organik di TPA',
+                    'Penggunaan pupuk kimia cair pada tanaman hidroponik',
+                    'Emisi uap air dari pembangkit listrik tenaga air'
+                ],
+                correctIndex: 1,
+                explanation: 'Gas metana dihasilkan oleh bakteri pengurai secara anaerob pada limbah organik di Tempat Pembuangan Akhir (TPA), lahan sawah tergenang, serta proses pencernaan hewan ternak seperti sapi.'
+            },
+            {
+                id: 8,
+                difficulty: 'Sedang',
+                topic: 'Dampak Ekosistem Laut',
+                icon: '🪸',
+                question: 'Peningkatan suhu air laut dan penyerapan CO₂ berlebih oleh lautan menyebabkan fenomena "Coral Bleaching", yaitu...',
+                options: [
+                    'Terumbu karang tumbuh terlalu cepat hingga menutupi jalur kapal',
+                    'Terumbu karang memutih dan mati karena mengeluarkan alga simbiotik (zooxanthellae)',
+                    'Air laut berubah warna menjadi putih pekat akibat garam mengendap',
+                    'Ikan-ikan karang bermigrasi ke perairan air tawar'
+                ],
+                correctIndex: 1,
+                explanation: 'Suhu laut yang terlalu hangat membuat terumbu karang stres dan melepaskan alga zooxanthellae yang memberinya warna dan nutrisi, sehingga karang memutih (bleaching) dan rentan mati.'
+            },
+            {
+                id: 9,
+                difficulty: 'Sedang',
+                topic: 'CFC dan Lapisan Atmosfer',
+                icon: '❄️',
+                question: 'Senyawa Klorofluorokarbon (CFC) yang dahulu banyak digunakan pada kulkas, AC, dan aerosol berdampak buruk bagi atmosfer karena...',
+                options: [
+                    'Menyebabkan hujan asam secara langsung di perkotaan',
+                    'Merusak lapisan ozon di stratosfer sekaligus berperan sebagai gas rumah kaca yang kuat',
+                    'Menurunkan kadar oksigen di permukaan laut',
+                    'Menghambat proses pembentukan awan hujan'
+                ],
+                correctIndex: 1,
+                explanation: 'CFC merusak molekul ozon (O₃) di lapisan stratosfer sehingga meningkatkan paparan sinar UV berbahaya, sekaligus memiliki potensi pemanasan global ribuan kali lebih besar dari CO₂.'
+            },
+            {
+                id: 10,
+                difficulty: 'Sedang',
+                topic: 'Energi Terbarukan',
+                icon: '⚡',
+                question: 'Manakah kelompok sumber energi berikut yang seluruhnya merupakan energi terbarukan dan ramah lingkungan untuk menekan pemanasan global?',
+                options: [
+                    'Batu bara, energi surya, dan tenaga angin',
+                    'Energi surya (matahari), panas bumi (geotermal), dan tenaga angin',
+                    'Gas alam, minyak bumi, dan biomassa',
+                    'Batu bara, nuklir, dan solar'
+                ],
+                correctIndex: 1,
+                explanation: 'Energi surya, geotermal (panas bumi), dan angin (bayu) adalah sumber energi terbarukan yang tidak menghasilkan emisi gas rumah kaca saat menghasilkan listrik.'
+            },
+
+            // --- LEVEL SULIT (11 - 15) ---
+            {
+                id: 11,
+                difficulty: 'Sulit',
+                topic: 'Efek Albedo & Umpan Balik Iklim',
+                icon: '🔄',
+                question: 'Mencairnya es kutub mempercepat laju pemanasan global melalui mekanisme "umpan balik positif" yang berkaitan dengan efek Albedo. Mengapa hal ini terjadi?',
+                options: [
+                    'Air laut yang terbuka berwarna lebih gelap sehingga menyerap lebih banyak panas matahari dibanding es putih yang memantulkannya',
+                    'Es yang mencair melepaskan gas oksigen murni yang memicu pembakaran di atmosfer',
+                    'Air laut dingin menghentikan seluruh arus samudra di khatulistiwa',
+                    'Es putih menyerap sinar ultraviolet lebih banyak daripada air laut'
+                ],
+                correctIndex: 0,
+                explanation: 'Es memiliki albedo tinggi (memantulkan hingga 80% cahaya matahari). Saat es mencair, permukaan laut gelap terbuka dan menyerap hingga 90% panas matahari, mempercepat pemanasan berikutnya.'
+            },
+            {
+                id: 12,
+                difficulty: 'Sulit',
+                topic: 'Pengasaman Laut (Ocean Acidification)',
+                icon: '🧪',
+                question: 'Ketika laut menyerap gas CO₂ berlebih dari atmosfer, terbentuklah asam karbonat (H₂CO₃) yang menurunkan pH air laut. Dampak kimianya bagi organisme bercangkang (seperti kerang dan siput laut) adalah...',
+                options: [
+                    'Cangkang mereka menjadi semakin tebal dan keras karena kelebihan kalsium',
+                    'Berkurangnya ion karbonat sehingga menyulitkan pembentukan cangkang kalsium karbonat (CaCO₃) dan melarutkan cangkang yang ada',
+                    'Organisme bercangkang berubah menjadi hewan bertulang belakang',
+                    'Kadar garam air laut hilang sepenuhnya'
+                ],
+                correctIndex: 1,
+                explanation: 'Pengasaman laut mengurangi ketersediaan ion karbonat yang dibutuhkan kerang, kepiting, dan koral untuk membentuk kerangka/cangkang kalsium karbonat mereka.'
+            },
+            {
+                id: 13,
+                difficulty: 'Sulit',
+                topic: 'Permafrost (Tanah Beku Abadi)',
+                icon: '🏔️',
+                question: 'Di wilayah sub-arktik seperti Siberia dan Alaska terdapat lapisan tanah beku abadi (permafrost). Apa bahaya terbesar jika permafrost mencair akibat pemanasan global?',
+                options: [
+                    'Munculnya hutan hujan tropis secara instan di kutub utara',
+                    'Terlepasnya jutaan ton gas metana dan karbon dioksida purba yang terperangkap di dalamnya selama ribuan tahun',
+                    'Permukaan air laut langsung surut hingga 10 meter',
+                    'Berkurangnya radiasi matahari di belahan Bumi selatan'
+                ],
+                correctIndex: 1,
+                explanation: 'Permafrost menyimpan sisa-sisa bahan organik purba dalam jumlah raksasa. Jika mencair, mikroba akan menguraikannya dan melepaskan gas metana serta CO₂ dalam jumlah masif.'
+            },
+            {
+                id: 14,
+                difficulty: 'Sulit',
+                topic: 'Kesepakatan Internasional',
+                icon: '📜',
+                question: 'Perjanjian internasional yang disepakati pada tahun 2015 (COP21) dengan tujuan utama membatasi kenaikan suhu global jauh di bawah 2°C (dan mengupayakan 1,5°C) dibanding masa pra-industri adalah...',
+                options: [
+                    'Protokol Montreal',
+                    'Perjanjian Paris (Paris Agreement)',
+                    'Deklarasi Stockholm',
+                    'Konvensi Basel'
+                ],
+                correctIndex: 1,
+                explanation: 'Paris Agreement (2015) adalah perjanjian iklim global yang mengikat negara-negara di dunia untuk menekan emisi gas rumah kaca dan menjaga kenaikan suhu global di bawah 1,5°C - 2°C.'
+            },
+            {
+                id: 15,
+                difficulty: 'Sulit',
+                topic: 'Mitigasi vs Adaptasi Iklim',
+                icon: '🛡️',
+                question: 'Dalam penanganan perubahan iklim, terdapat istilah "Mitigasi" dan "Adaptasi". Manakah pasangan contoh kebijakan yang tepat untuk membedakan keduanya?',
+                options: [
+                    'Mitigasi: Membangun tanggul laut; Adaptasi: Menggunakan panel surya',
+                    'Mitigasi: Mengganti PLTU batu bara dengan pembangkit listrik tenaga surya; Adaptasi: Membangun tanggul penahan banjir rob dan mengembangkan varietas padi tahan kekeringan',
+                    'Mitigasi: Mengungsi saat banjir; Adaptasi: Menanam pohon bakau di pegunungan',
+                    'Mitigasi dan Adaptasi memiliki arti yang sama persis yaitu melarang penggunaan kendaraan'
+                ],
+                correctIndex: 1,
+                explanation: 'Mitigasi adalah upaya mengurangi sumber emisi penyebab pemanasan global (seperti transisi energi bersih), sedangkan Adaptasi adalah upaya menyesuaikan diri terhadap dampak perubahan iklim yang sudah/akan terjadi.'
+            }
+        ];
+
+        // ==========================================
+        // VARIABEL STATE PERMAINAN
+        // ==========================================
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let maxLives = 3;
+        let streak = 0;
+        let correctCount = 0;
+        let levelStats = { Mudah: 0, Sedang: 0, Sulit: 0 };
+        let isAnswered = false;
+        let soundEnabled = true;
+        let currentGameMode = 'progressive';
+
+        // ==========================================
+        // SISTEM AUDIO SINTETIS (TONE.JS)
+        // ==========================================
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.16);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("E3", "16n", now);
+                    synth.triggerAttackRelease("Eb3", "8n", now + 0.12);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+                    synth.triggerAttackRelease(["D4", "F4", "A4"], "8n", now + 0.15);
+                    synth.triggerAttackRelease(["E4", "G4", "B4"], "8n", now + 0.30);
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "2n", now + 0.45);
+                } else if (type === 'gameover') {
+                    synth.triggerAttackRelease("G3", "8n", now);
+                    synth.triggerAttackRelease("F#3", "8n", now + 0.2);
+                    synth.triggerAttackRelease("F3", "8n", now + 0.4);
+                    synth.triggerAttackRelease("E3", "2n", now + 0.6);
+                }
+            } catch (e) {
+                // Abaikan error audio jika browser memblokir autoplay
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            if (soundEnabled) {
+                icon.textContent = '🔊';
+                text.textContent = 'Suara Aktif';
+                playSound('click');
+            } else {
+                icon.textContent = '🔇';
+                text.textContent = 'Suara Mati';
+            }
+        }
+
+        // ==========================================
+        // FUNGSI NAVIGASI & INISIALISASI GAME
+        // ==========================================
+        function startGame(mode = 'progressive') {
+            playSound('click');
+            currentGameMode = mode;
+
+            // Reset seluruh state permainan
+            currentIndex = 0;
+            score = 0;
+            lives = maxLives;
+            streak = 0;
+            correctCount = 0;
+            levelStats = { Mudah: 0, Sedang: 0, Sulit: 0 };
+            isAnswered = false;
+
+            // Salin database soal & acak opsi jawaban
+            let preparedQuestions = questionsDatabase.map(q => {
+                // Simpan teks jawaban benar sebelum mengacak urutan opsi
+                const correctText = q.options[q.correctIndex];
+                const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+                const newCorrectIndex = shuffledOptions.indexOf(correctText);
+                return {
+                    ...q,
+                    options: shuffledOptions,
+                    correctIndex: newCorrectIndex
+                };
+            });
+
+            if (mode === 'random') {
+                preparedQuestions.sort(() => Math.random() - 0.5);
+            }
+
+            currentQuestions = preparedQuestions;
+
+            // Tampilkan layar permainan
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            updateHUD();
+            renderQuestion();
+        }
+
+        function restartGame() {
+            startGame(currentGameMode);
+        }
+
+        function goToHome() {
+            playSound('click');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // RENDER PERTANYAAN & UI STATUS
+        // ==========================================
+        function updateHUD() {
+            // Render Hati / Nyawa
+            const livesContainer = document.getElementById('livesContainer');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < maxLives; i++) {
+                const span = document.createElement('span');
+                if (i < lives) {
+                    span.textContent = '❤️';
+                    span.className = 'inline-block transition-transform duration-300 heart-active';
+                } else {
+                    span.textContent = '🖤';
+                    span.className = 'inline-block opacity-40 scale-90 transition-all duration-300';
+                }
+                livesContainer.appendChild(span);
+            }
+
+            // Render Skor & Streak
+            document.getElementById('scoreDisplay').textContent = score;
+            const streakBadge = document.getElementById('streakBadge');
+            if (streak >= 2) {
+                streakBadge.classList.remove('hidden');
+                streakBadge.textContent = `🔥 ${streak}x Beruntun`;
+            } else {
+                streakBadge.classList.add('hidden');
+            }
+        }
+
+        function renderQuestion() {
+            isAnswered = false;
+            const q = currentQuestions[currentIndex];
+
+            // Sembunyikan feedback & tombol lanjut
+            const feedbackBox = document.getElementById('feedbackBox');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+
+            // Update Progress Bar
+            const qNum = currentIndex + 1;
+            const total = currentQuestions.length;
+            const percent = Math.round((qNum / total) * 100);
+            document.getElementById('currentQNum').textContent = qNum;
+            document.getElementById('progressPercent').textContent = `${percent}%`;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+
+            // Update Badge Level Kesulitan
+            const diffBadge = document.getElementById('difficultyBadge');
+            if (q.difficulty === 'Mudah') {
+                diffBadge.textContent = '🌱 Level: Mudah (+100 Poin)';
+                diffBadge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-200';
+            } else if (q.difficulty === 'Sedang') {
+                diffBadge.textContent = '⚡ Level: Sedang (+150 Poin)';
+                diffBadge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide bg-amber-100 text-amber-800 border border-amber-200';
+            } else {
+                diffBadge.textContent = '🔥 Level: Sulit (+200 Poin)';
+                diffBadge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide bg-rose-100 text-rose-800 border border-rose-200';
+            }
+
+            // Isi Konten Pertanyaan
+            document.getElementById('questionIcon').textContent = q.icon;
+            document.getElementById('topicTag').textContent = q.topic;
+            document.getElementById('questionText').textContent = q.question;
+
+            // Render Tombol Pilihan Jawaban (A, B, C, D)
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectAnswer(idx);
+                btn.id = `opt-btn-${idx}`;
+                btn.className = 'btn-game w-full text-left bg-white hover:bg-emerald-50/80 border-2 border-slate-200 hover:border-emerald-400 p-3.5 sm:p-4 rounded-2xl flex items-center gap-3.5 cursor-pointer group';
+
+                btn.innerHTML = `
+                    <span id="opt-letter-${idx}" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-600 group-hover:text-white font-display font-bold text-slate-700 flex items-center justify-center shrink-0 transition-colors">
+                        ${letters[idx]}
+                    </span>
+                    <span class="text-sm sm:text-base font-medium text-slate-800 leading-snug flex-1">
+                        ${optText}
+                    </span>
+                    <span id="opt-status-${idx}" class="text-xl shrink-0"></span>
+                `;
+
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // PENGECEKAN JAWABAN & FEEDBACK
+        // ==========================================
+        function selectAnswer(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = currentQuestions[currentIndex];
+            const isCorrect = (selectedIndex === q.correctIndex);
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackExplanation = document.getElementById('feedbackExplanation');
+
+            // Nonaktifkan semua tombol pilihan
+            for (let i = 0; i < q.options.length; i++) {
+                const btn = document.getElementById(`opt-btn-${i}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-emerald-50/80', 'hover:border-emerald-400', 'cursor-pointer');
+                btn.classList.add('cursor-default');
+            }
+
+            // Sorot jawaban yang benar dengan warna hijau
+            const correctBtn = document.getElementById(`opt-btn-${q.correctIndex}`);
+            const correctLetter = document.getElementById(`opt-letter-${q.correctIndex}`);
+            const correctStatus = document.getElementById(`opt-status-${q.correctIndex}`);
+            
+            correctBtn.classList.remove('bg-white', 'border-slate-200');
+            correctBtn.classList.add('bg-emerald-100', 'border-emerald-500');
+            correctLetter.classList.remove('bg-slate-100', 'text-slate-700');
+            correctLetter.classList.add('bg-emerald-600', 'text-white');
+            correctStatus.textContent = '✅';
+
+            if (isCorrect) {
+                // --- JAWABAN BENAR ---
+                playSound('correct');
+                correctBtn.classList.add('animate-pop');
+
+                // Hitung Poin berdasarkan Tingkat Kesulitan + Bonus Streak
+                let basePoints = q.difficulty === 'Mudah' ? 100 : (q.difficulty === 'Sedang' ? 150 : 200);
+                streak++;
+                let bonusPoints = streak >= 2 ? 25 : 0;
+                let earned = basePoints + bonusPoints;
+
+                score += earned;
+                correctCount++;
+                levelStats[q.difficulty]++;
+
+                // Tampilkan Feedback Positif
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 border-2 bg-emerald-50 border-emerald-300 text-emerald-950 animate-pop';
+                feedbackIcon.textContent = '🌟';
+                feedbackTitle.textContent = bonusPoints > 0 
+                    ? `Tepat Sekali! +${earned} Poin (Termasuk Bonus Beruntun +25!)` 
+                    : `Tepat Sekali! +${earned} Poin`;
+                feedbackTitle.className = 'font-display font-bold text-lg mb-1 text-emerald-800';
+                feedbackExplanation.textContent = q.explanation;
+
+            } else {
+                // --- JAWABAN SALAH ---
+                playSound('wrong');
+                streak = 0;
+                lives--;
+
+                // Sorot pilihan salah dengan warna merah & animasi getar
+                const wrongBtn = document.getElementById(`opt-btn-${selectedIndex}`);
+                const wrongLetter = document.getElementById(`opt-letter-${selectedIndex}`);
+                const wrongStatus = document.getElementById(`opt-status-${selectedIndex}`);
+
+                wrongBtn.classList.remove('bg-white', 'border-slate-200');
+                wrongBtn.classList.add('bg-rose-100', 'border-rose-500', 'animate-shake');
+                wrongLetter.classList.remove('bg-slate-100', 'text-slate-700');
+                wrongLetter.classList.add('bg-rose-600', 'text-white');
+                wrongStatus.textContent = '❌';
+
+                // Tampilkan Feedback Edukatif
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 border-2 bg-rose-50 border-rose-300 text-rose-950 animate-shake';
+                feedbackIcon.textContent = '💡';
+                feedbackTitle.textContent = lives > 0 
+                    ? 'Kurang Tepat! Nyawa Berkurang 1 ❤️' 
+                    : 'Kurang Tepat! Nyawa Kamu Habis!';
+                feedbackTitle.className = 'font-display font-bold text-lg mb-1 text-rose-800';
+                feedbackExplanation.textContent = q.explanation;
+            }
+
+            updateHUD();
+
+            // Atur teks tombol lanjut
+            const nextBtn = document.getElementById('nextBtn');
+            const nextBtnText = document.getElementById('nextBtnText');
+            if (lives <= 0) {
+                nextBtnText.textContent = 'Lihat Hasil Akhir';
+            } else if (currentIndex === currentQuestions.length - 1) {
+                nextBtnText.textContent = 'Selesaikan Misi & Lihat Hasil';
+            } else {
+                nextBtnText.textContent = 'Pertanyaan Berikutnya';
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            if (lives <= 0 || currentIndex >= currentQuestions.length - 1) {
+                showResults();
+            } else {
+                currentIndex++;
+                renderQuestion();
+            }
+        }
+
+        // ==========================================
+        // HALAMAN HASIL AKHIR (END SCREEN)
+        // ==========================================
+        function showResults() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            const totalQuestions = currentQuestions.length;
+            const accuracy = Math.round((correctCount / totalQuestions) * 100);
+
+            // Isi angka statistik
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalCorrect').textContent = `${correctCount}/${totalQuestions}`;
+            document.getElementById('finalAccuracy').textContent = `${accuracy}%`;
+            document.getElementById('finalLives').textContent = `${Math.max(0, lives)} ❤️`;
+
+            document.getElementById('statEasy').textContent = `${levelStats.Mudah} / 5 Benar`;
+            document.getElementById('statMedium').textContent = `${levelStats.Sedang} / 5 Benar`;
+            document.getElementById('statHard').textContent = `${levelStats.Sulit} / 5 Benar`;
+
+            // Tentukan Predikat / Gelar berdasarkan performa
+            const badgeIcon = document.getElementById('resultBadgeIcon');
+            const statusTag = document.getElementById('resultStatusTag');
+            const title = document.getElementById('resultTitle');
+            const subtitle = document.getElementById('resultSubtitle');
+
+            if (lives <= 0) {
+                playSound('gameover');
+                badgeIcon.textContent = '🌡️';
+                statusTag.textContent = 'Misi Terhenti • Nyawa Habis';
+                statusTag.className = 'inline-block px-4 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 bg-rose-100 text-rose-800';
+                title.textContent = 'Bumi Butuh Bantuanmu Lagi!';
+                subtitle.textContent = 'Suhu Bumi meningkat terlalu tinggi sebelum misi selesai. Pelajari kembali penjelasan setiap soal dan coba taklukkan 15 pertanyaan!';
+            } else if (accuracy >= 80) {
+                playSound('win');
+                badgeIcon.textContent = '🏆';
+                statusTag.textContent = 'Predikat: SANGAT MEMUASKAN (A)';
+                statusTag.className = 'inline-block px-4 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 bg-emerald-100 text-emerald-800';
+                title.textContent = 'Duta Besar Pelindung Bumi!';
+                subtitle.textContent = 'Luar biasa! Pemahamanmu tentang sains pemanasan global kelas 9 sangat mendalam. Terus terapkan gaya hidup ramah lingkungan!';
+                triggerConfetti();
+            } else if (accuracy >= 60) {
+                playSound('win');
+                badgeIcon.textContent = '🌍';
+                statusTag.textContent = 'Predikat: BAIK (B)';
+                statusTag.className = 'inline-block px-4 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 bg-sky-100 text-sky-800';
+                title.textContent = 'Penjaga Ekosistem Andal!';
+                subtitle.textContent = 'Kerja bagus! Kamu berhasil menyelesaikan seluruh misi dengan pemahaman yang solid. Coba ulangi untuk meraih skor sempurna!';
+                triggerConfetti();
+            } else {
+                playSound('win');
+                badgeIcon.textContent = '🌱';
+                statusTag.textContent = 'Predikat: CUKUP (C)';
+                statusTag.className = 'inline-block px-4 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800';
+                title.textContent = 'Relawan Muda Hijau!';
+                subtitle.textContent = 'Kamu berhasil bertahan hingga garis akhir! Tingkatkan lagi pemahamanmu pada materi dampak dan mitigasi perubahan iklim.';
+            }
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#10b981', '#34d399', '#fbbf24', '#38bdf8']
+                });
+            }
+        }
+    </script>
+</body>
+</html>
